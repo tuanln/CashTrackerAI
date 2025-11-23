@@ -3,17 +3,18 @@
 import { useState, useEffect } from 'react';
 import { Expense } from '@/types';
 import { storageService } from '@/lib/storage';
-import { downloadCSV } from '@/utils/calculations';
 import ExpenseForm from '@/components/ExpenseForm';
 import ExpenseList from '@/components/ExpenseList';
 import Dashboard from '@/components/Dashboard';
 import SpendingCharts from '@/components/SpendingCharts';
+import ExportModal from '@/components/ExportModal';
 import { Download, Wallet } from 'lucide-react';
 
 export default function Home() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   useEffect(() => {
     const loadedExpenses = storageService.getExpenses();
@@ -49,13 +50,12 @@ export default function Home() {
     setEditingExpense(null);
   };
 
-  const handleExportCSV = () => {
-    if (expenses.length === 0) {
-      alert('No expenses to export');
-      return;
-    }
-    const filename = `expenses_${new Date().toISOString().split('T')[0]}.csv`;
-    downloadCSV(expenses, filename);
+  const handleOpenExportModal = () => {
+    setIsExportModalOpen(true);
+  };
+
+  const handleCloseExportModal = () => {
+    setIsExportModalOpen(false);
   };
 
   if (isLoading) {
@@ -88,11 +88,11 @@ export default function Home() {
               </div>
             </div>
             <button
-              onClick={handleExportCSV}
+              onClick={handleOpenExportModal}
               className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium"
             >
               <Download size={18} />
-              Export CSV
+              Export Data
             </button>
           </div>
         </div>
@@ -129,6 +129,12 @@ export default function Home() {
           </p>
         </div>
       </footer>
+
+      <ExportModal
+        isOpen={isExportModalOpen}
+        onClose={handleCloseExportModal}
+        expenses={expenses}
+      />
     </div>
   );
 }
