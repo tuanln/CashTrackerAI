@@ -66,20 +66,28 @@ export default function ExportModal({
 
       if (activeTab === 'csv') {
         downloadCSV(filteredExpenses, filename);
+        setTimeout(() => {
+          setIsExporting(false);
+          onClose();
+        }, 300);
       } else if (activeTab === 'json') {
         downloadJSON(filteredExpenses, filename);
+        setTimeout(() => {
+          setIsExporting(false);
+          onClose();
+        }, 300);
       } else if (activeTab === 'pdf') {
         await generatePDF(filteredExpenses, filename);
+        setTimeout(() => {
+          setIsExporting(false);
+          onClose();
+        }, 500);
       }
-
-      // Show success message and close modal
-      setTimeout(() => {
-        setIsExporting(false);
-        onClose();
-      }, 500);
     } catch (error) {
       console.error('Export failed:', error);
-      alert('Failed to export. Please try again.');
+      const errorMessage =
+        error instanceof Error ? error.message : 'Failed to export. Please try again.';
+      alert(errorMessage);
       setIsExporting(false);
     }
   };
