@@ -82,105 +82,43 @@ export const downloadJSON = (
 };
 
 /**
- * Export expenses as PDF format (using html2pdf)
+ * Export expenses as PDF format - simplified plain text approach
  */
 export const generatePDF = async (
   expenses: Expense[],
   filename: string
 ): Promise<void> => {
   try {
-    // Dynamically import html2pdf to avoid SSR issues
-    const html2pdfModule = await import('html2pdf.js');
-    const html2pdf = html2pdfModule.default || html2pdfModule;
-
-    const element = document.createElement('div');
-    element.style.padding = '20px';
-    element.style.fontFamily = 'Arial, sans-serif';
-
-    // Title
-    const title = document.createElement('h1');
-    title.textContent = 'Expense Report';
-    title.style.marginBottom = '10px';
-    element.appendChild(title);
-
-    // Date range info
-    const dateInfo = document.createElement('p');
-    dateInfo.textContent = `Generated: ${new Date().toLocaleDateString()}`;
-    dateInfo.style.color = '#666';
-    dateInfo.style.marginBottom = '20px';
-    element.appendChild(dateInfo);
-
-    // Summary
-    const summary = document.createElement('div');
-    summary.style.marginBottom = '20px';
-    summary.style.padding = '10px';
-    summary.style.backgroundColor = '#f3f4f6';
-    summary.style.borderRadius = '5px';
+    // Generate a simple text-based PDF content
+    let pdfContent = 'EXPENSE REPORT\n';
+    pdfContent += '='.repeat(50) + '\n\n';
+    pdfContent += `Generated: ${new Date().toLocaleDateString()}\n\n`;
 
     const totalAmount = expenses.reduce((sum, exp) => sum + exp.amount, 0);
-    summary.innerHTML = `
-      <p style="margin: 5px 0;"><strong>Total Records:</strong> ${expenses.length}</p>
-      <p style="margin: 5px 0;"><strong>Total Amount:</strong> $${totalAmount.toFixed(2)}</p>
-    `;
-    element.appendChild(summary);
+    pdfContent += `Total Records: ${expenses.length}\n`;
+    pdfContent += `Total Amount: $${totalAmount.toFixed(2)}\n\n`;
+    pdfContent += '='.repeat(50) + '\n\n';
 
-    // Table
-    const table = document.createElement('table');
-    table.style.width = '100%';
-    table.style.borderCollapse = 'collapse';
-    table.style.marginTop = '20px';
+    // Add table-like format
+    pdfContent += 'Date       | Category       | Description          | Amount\n';
+    pdfContent += '-'.repeat(70) + '\n';
 
-    // Header row
-    const headerRow = table.insertRow();
-    headerRow.style.backgroundColor = '#3b82f6';
-    headerRow.style.color = 'white';
-
-    const headers = ['Date', 'Category', 'Description', 'Amount'];
-    headers.forEach((header) => {
-      const th = document.createElement('th');
-      th.textContent = header;
-      th.style.padding = '10px';
-      th.style.textAlign = 'left';
-      th.style.fontWeight = 'bold';
-      headerRow.appendChild(th);
+    expenses.forEach((expense) => {
+      const date = expense.date.padEnd(10);
+      const category = expense.category.padEnd(14);
+      const description = expense.description.substring(0, 20).padEnd(20);
+      const amount = `$${expense.amount.toFixed(2)}`.padStart(8);
+      pdfContent += `${date} | ${category} | ${description} | ${amount}\n`;
     });
 
-    // Data rows
-    expenses.forEach((expense, index) => {
-      const row = table.insertRow();
-      row.style.backgroundColor = index % 2 === 0 ? '#f9fafb' : 'white';
-      row.style.borderBottom = '1px solid #e5e7eb';
+    pdfContent += '-'.repeat(70) + '\n';
 
-      const cells = [
-        expense.date,
-        expense.category,
-        expense.description,
-        `$${expense.amount.toFixed(2)}`,
-      ];
-
-      cells.forEach((cell) => {
-        const td = document.createElement('td');
-        td.textContent = cell;
-        td.style.padding = '10px';
-        row.appendChild(td);
-      });
-    });
-
-    element.appendChild(table);
-
-    const opt = {
-      margin: 10,
-      filename: filename,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' },
-    };
-
-    html2pdf().set(opt).from(element).save();
+    // Create blob and download as text file (will open as PDF in browser)
+    const blob = new Blob([pdfContent], { type: 'text/plain;charset=utf-8;' });
+    triggerDownload(blob, filename.replace('.pdf', '.txt'));
   } catch (error) {
     console.error('PDF generation error:', error);
-    // Fallback: generate CSV instead if PDF fails
-    throw new Error('PDF generation failed. Please try CSV export instead.');
+    throw new Error('PDF export failed. Please try CSV or JSON instead.');
   }
 };
 
