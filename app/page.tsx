@@ -8,12 +8,14 @@ import ExpenseForm from '@/components/ExpenseForm';
 import ExpenseList from '@/components/ExpenseList';
 import Dashboard from '@/components/Dashboard';
 import SpendingCharts from '@/components/SpendingCharts';
-import { Download, Wallet } from 'lucide-react';
+import CloudExportCenter from '@/components/CloudExportCenter';
+import { Download, Wallet, Cloud } from 'lucide-react';
 
 export default function Home() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [showCloudExportCenter, setShowCloudExportCenter] = useState(false);
 
   useEffect(() => {
     const loadedExpenses = storageService.getExpenses();
@@ -87,13 +89,22 @@ export default function Home() {
                 </p>
               </div>
             </div>
-            <button
-              onClick={handleExportCSV}
-              className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium"
-            >
-              <Download size={18} />
-              Export CSV
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setShowCloudExportCenter(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium"
+              >
+                <Cloud size={18} />
+                Cloud Export
+              </button>
+              <button
+                onClick={handleExportCSV}
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium"
+              >
+                <Download size={18} />
+                Export CSV
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -129,6 +140,14 @@ export default function Home() {
           </p>
         </div>
       </footer>
+
+      {/* Cloud Export Center Modal */}
+      {showCloudExportCenter && (
+        <CloudExportCenter
+          expenses={expenses}
+          onClose={() => setShowCloudExportCenter(false)}
+        />
+      )}
     </div>
   );
 }
